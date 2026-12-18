@@ -42,7 +42,6 @@ if (Test-Path -LiteralPath $script:RdpWrapperDir) {
 # 2. Патч termsrv.dll
 if (Test-Path -LiteralPath $script:TermsrvBackupPath) {
     $termsrv = Join-Path $env:SystemRoot 'System32\termsrv.dll'
-    $acl = $null
     try {
         # Останавливаем зависимые службы и саму TermService, ждём полной остановки.
         Stop-Service -Name UmRdpService, SessionEnv -Force -ErrorAction SilentlyContinue
@@ -55,36 +54,22 @@ if (Test-Path -LiteralPath $script:TermsrvBackupPath) {
             throw 'служба TermService не остановилась за 20 секунд'
         }
 
-        # TermsrvPatcher после патча возвращает исходный ACL, поэтому у администратора
-        # может не быть прав на запись в termsrv.dll. Забираем владение и даём себе полный доступ.
-        $acl = Get-Acl -Path $termsrv
-        $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        & takeown.exe /F $termsrv | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'takeown не смог забрать владение termsrv.dll' }
-        & icacls.exe $termsrv /grant "$($currentUser):F" | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'icacls не смог выдать права на termsrv.dll' }
-
-        $copied = $false
-        for ($i = 1; $i -le 15; $i++) {
-            try {
-                Copy-Item -LiteralPath $script:TermsrvBackupPath -Destination $termsrv -Force -ErrorAction Stop
-                $copied = $true
-                break
-            } catch {
-                Start-Sleep -Milliseconds 1000
-            }
-        }
-        if (-not $copied) { throw 'не удалось заменить termsrv.dll (файл занят или нет прав)' }
+        # Забираем владение/права и копируем бэкап; если файл залочен процессом —
+        # переименовываем старый termsrv.dll и кладём на его место оригинал.
+        $res = Replace-SystemFile -Source $script:TermsrvBackupPath -Destination $termsrv -Retries 3 -RetryDelayMs 1000
+        if (-not $res.Success) { throw $res.Error }
 
         Remove-Item -LiteralPath (Join-Path $env:SystemRoot 'System32\termsrv.dll.patched') -Force -ErrorAction SilentlyContinue
         Write-Ok 'Оригинальный termsrv.dll восстановлен из termsrv.dll.copy (бэкап оставлен на месте).'
+        if ($res.Swapped) {
+            Write-Info ('Старый пропатченный termsrv.dll был залочен и переименован в ' + (Split-Path -Leaf $res.OldPath) + ' — удалится при перезагрузке.')
+        }
+        if ($res.AclRestored -eq $false) {
+            Write-Warn 'Не удалось вернуть исходный ACL на termsrv.dll.'
+        }
     } catch {
         Write-Warn ('Не удалось восстановить termsrv.dll: ' + $_.Exception.Message)
-        Write-Info 'Можно повторить позже или вручную: остановить TermService и скопировать termsrv.dll.copy поверх termsrv.dll.'
-    } finally {
-        if ($acl) {
-            try { Set-Acl -Path $termsrv -AclObject $acl } catch { }
-        }
+        Write-Info 'Можно повторить позже (пункт [10]) или вручную: остановить TermService и скопировать termsrv.dll.copy поверх termsrv.dll.'
     }
 } else {
     Write-Info 'Бэкап termsrv.dll.copy не найден — патч не восстанавливаю.'

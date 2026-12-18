@@ -129,12 +129,7 @@ function Get-RdpStatus {
     if ($termsrvBackupExists) {
         $termsrvPath = Join-Path $env:SystemRoot 'System32\termsrv.dll'
         if (Test-Path -LiteralPath $termsrvPath) {
-            try {
-                $sha = [Security.Cryptography.SHA256]::Create()
-                $h1 = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($termsrvPath)))
-                $h2 = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($script:TermsrvBackupPath)))
-                $termsrvPatched = ($h1 -ne $h2)
-            } catch { $termsrvPatched = $false }
+            $termsrvPatched = -not (Test-FilesEqual $termsrvPath $script:TermsrvBackupPath)
         }
     }
 
@@ -199,4 +194,147 @@ function Select-OffsetBlock {
     }
     if ($kept.Count -eq 0) { return $null }
     return ($kept -join "`r`n")
+}
+
+function Test-FilesEqual {
+    param(
+        [Parameter(Mandatory)][string]$PathA,
+        [Parameter(Mandatory)][string]$PathB
+    )
+    if (-not (Test-Path -LiteralPath $PathA) -or -not (Test-Path -LiteralPath $PathB)) { return $false }
+    try {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            $ha = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($PathA)))
+            $hb = [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes($PathB)))
+            return ($ha -eq $hb)
+        } finally {
+            $sha.Dispose()
+        }
+    } catch {
+        return $false
+    }
+}
+
+function Register-DeleteOnReboot {
+    # Планирует удаление файла при следующей перезагрузке (MoveFileEx + MOVEFILE_DELAY_UNTIL_REBOOT).
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not ('RdpForBss.NativeMethods' -as [type])) {
+        Add-Type -Namespace 'RdpForBss' -Name 'NativeMethods' -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern bool MoveFileEx(string lpExistingFileName, string lpNewFileName, int dwFlags);
+'@
+    }
+    return [RdpForBss.NativeMethods]::MoveFileEx($Path, $null, 0x4)
+}
+
+function Replace-SystemFile {
+    <#
+    .SYNOPSIS
+        Заменяет системный файл (например, termsrv.dll) с обходом блокировки замапленного DLL.
+    .DESCRIPTION
+        1. Забирает владение и выдаёт текущему пользователю полный доступ (takeown + icacls).
+        2. Пытается обычной перезаписи.
+        3. Если файл залочен (не перезаписывается) — переименовывает старый файл в <имя>.old
+           и кладёт на его место новый.
+        4. Возвращает исходный ACL. Старый .old пытается удалить, иначе планирует удаление при перезагрузке.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Source,
+        [Parameter(Mandatory)][string]$Destination,
+        [int]$Retries = 3,
+        [int]$RetryDelayMs = 1000
+    )
+    $result = [PSCustomObject]@{
+        Success     = $false
+        Swapped     = $false
+        OldPath     = $null
+        AclRestored = $true
+        Error       = $null
+    }
+
+    $acl         = $null
+    $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $destDir     = Split-Path -Parent $Destination
+    $destName    = Split-Path -Leaf $Destination
+    $oldPath     = $null
+    $movedOld    = $false
+
+    try {
+        if (-not (Test-Path -LiteralPath $Source)) { throw ('не найден исходный файл: ' + $Source) }
+        if (-not (Test-Path -LiteralPath $Destination)) { throw ('не найден заменяемый файл: ' + $Destination) }
+
+        $acl = Get-Acl -LiteralPath $Destination
+
+        & takeown.exe /F $Destination | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'takeown не смог забрать владение файлом' }
+        & icacls.exe $Destination /grant "$($currentUser):F" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'icacls не смог выдать права на файл' }
+
+        # 1) Обычная перезапись (если файл не залочен).
+        $copied = $false
+        for ($i = 1; $i -le $Retries; $i++) {
+            try {
+                Copy-Item -LiteralPath $Source -Destination $Destination -Force -ErrorAction Stop
+                $copied = $true
+                break
+            } catch {
+                if ($i -lt $Retries) { Start-Sleep -Milliseconds $RetryDelayMs }
+            }
+        }
+
+        # 2) Файл замаплен в процесс (например, svchost, который держит termsrv.dll даже после
+        #    остановки TermService). Замапленный образ нельзя перезаписать, но можно переименовать.
+        if (-not $copied) {
+            $oldPath = Join-Path $destDir ($destName + '.old')
+            $n = 1
+            while (Test-Path -LiteralPath $oldPath) {
+                $n++
+                $oldPath = Join-Path $destDir ($destName + '.old' + $n)
+            }
+            Move-Item -LiteralPath $Destination -Destination $oldPath -Force -ErrorAction Stop
+            $movedOld = $true
+            try {
+                Copy-Item -LiteralPath $Source -Destination $Destination -Force -ErrorAction Stop
+                $copied = $true
+                $result.Swapped = $true
+            } catch {
+                $copyError = $_.Exception.Message
+                # Возвращаем старый файл на место.
+                try {
+                    if (Test-Path -LiteralPath $Destination) {
+                        Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+                    }
+                    Move-Item -LiteralPath $oldPath -Destination $Destination -Force -ErrorAction Stop
+                    $movedOld = $false
+                } catch { }
+                throw ('не удалось заменить файл (переименование не помогло): ' + $copyError)
+            }
+        }
+
+        $result.Success = $true
+        $result.OldPath = $(if ($movedOld) { $oldPath } else { $null })
+    } catch {
+        $result.Success = $false
+        $result.Error   = $_.Exception.Message
+    } finally {
+        if ($acl -and (Test-Path -LiteralPath $Destination)) {
+            try {
+                Set-Acl -LiteralPath $Destination -AclObject $acl -ErrorAction Stop
+            } catch {
+                $result.AclRestored = $false
+            }
+        }
+    }
+
+    if ($result.Success -and $movedOld -and $oldPath) {
+        # Старый замапленный DLL нельзя удалить, пока процесс жив, — удалим при перезагрузке.
+        try {
+            Remove-Item -LiteralPath $oldPath -Force -ErrorAction Stop
+        } catch {
+            try { [void](Register-DeleteOnReboot -Path $oldPath) } catch { }
+        }
+    }
+
+    return $result
 }

@@ -69,6 +69,8 @@
 
 Скрипт создаст резервную копию `termsrv.dll.copy`, остановит службу, применит патч и запустит службу обратно.
 
+> Если `TermsrvPatcher` пишет `Waiting for DLL lock to release...`, а затем `Could not replace termsrv.dll after 30 attempts`, значит файл удерживает процесс. Запусти меню → `[3]`: скрипт сам применит патч в обход блокировки (переименует старый `termsrv.dll` и положит на его место пропатченный).
+
 ## Шаг 2. Перезагрузка
 
 Перезагрузи ПК с помощью `tools\reboot.bat` (или меню → `[9]`).
@@ -77,7 +79,7 @@
 
 > Если у тебя **не Windows 11**, начинай с этого шага.
 
-1. Открой папку `~\RDP_for_bss\deps\rdpwrap` и запусти `install.bat`. Дождись завершения. Либо меню → `[4]` — скрипт сам поставит Wrapper и сразу применит `rdpwrap.ini` из `deps\ini`.
+1. Запусти `RDP-for-BSS.bat` → пункт `[4]` — скрипт сам поставит Wrapper и сразу применит `rdpwrap.ini` из `deps\ini`. Либо открой папку `~\RDP_for_bss\deps\rdpwrap` и запусти `install.bat` **от имени администратора** (ПКМ → «Запуск от имени администратора»), затем дождись завершения. Без прав администратора `RDPWInst` напишет `Access is denied.` и Wrapper не установится.
 2. Запусти `deps\rdpwrap\RDPConf.exe` и проверь статусы:
    - `Wrapper state: Installed` — зелёным;
    - `Service state: Running` — зелёным.
