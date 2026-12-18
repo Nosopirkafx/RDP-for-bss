@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.2.1] — 2026-12-18
+
+### Changed
+
+- `GUIDE.md`: added a note that a reboot is not always required — the scripts restart `TermService` automatically, and rebooting is only needed if RDP does not work after a step, if `termsrv.dll` was locked (rename-swap fallback), or if the service did not pick up the changes.
+
 ## [0.2.0] — 2026-12-18
 
 ### Changed

@@ -75,6 +75,8 @@ The script creates a backup `termsrv.dll.copy`, stops the service, applies the p
 
 Reboot the PC using `tools\reboot.bat` (or menu → `[9]`).
 
+> 💡 **A reboot is not always required.** The scripts restart the `TermService` service automatically after patching `termsrv.dll`, installing the Wrapper, and applying `rdpwrap.ini`. On some systems (tested on Windows 10 Pro, `termsrv.dll 10.0.26100.9549`) everything works right away without rebooting. Reboot only if RDP does not work after a step, if `termsrv.dll` was locked (the rename-swap fallback was used and a `termsrv.dll.old` file remains), or if the service did not pick up the changes.
+
 ## Step 3. Install RDP Wrapper
 
 > If you are **not on Windows 11**, start with this step.
