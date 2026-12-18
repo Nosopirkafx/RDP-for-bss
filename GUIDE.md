@@ -1,120 +1,120 @@
-# Инструкция по настройке RDP на обычной Windows
+# Guide: Setting up RDP on regular Windows
 
-> **Проверено на:** tiny11 Pro (Windows 11, сборка Windows `10.0.26300.10251`, версия `termsrv.dll` — `10.0.26100.10248`).
-> На других редакциях и версиях Windows работоспособность не гарантируется — возможны отличия.
+> **Tested on:** tiny11 Pro (Windows 11, Windows build `10.0.26300.10251`, `termsrv.dll` version `10.0.26100.10248`).
+> Other Windows editions and versions are not guaranteed to work — there may be differences.
 
-## Обозначения
+## Conventions
 
-- `~` — корневая папка проекта `RDP_for_bss`.
-- **Хелпер-батники** — готовые `.bat`-файлы из папки `tools`. Запускаются двойным кликом, при необходимости сами запрашивают права администратора.
-- **Скрипты** — PowerShell-файлы из папки `scripts`. Удобнее всего запускать через меню `RDP-for-BSS.bat` в корне.
-- **Служба RDP** — служба `Remote Desktop Services` (системное имя `TermService`). Остановить или запустить вручную можно через `Win + R` → `services.msc`.
-- **Сторонние компоненты** лежат в `deps\` (`rdpwrap`, `offsetfinder`, `termsrv-patcher`, `ini`). Если папки пустые — запусти `RDP-for-BSS.bat` → пункт `[2]` или `powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1`.
+- `~` — the root project folder `RDP_for_bss`.
+- **Helper batch files** — ready-made `.bat` files in the `tools` folder. Double-click to run; they request administrator rights automatically when needed.
+- **Scripts** — PowerShell files in the `scripts` folder. The easiest way to run them is through the `RDP-for-BSS.bat` menu in the root.
+- **RDP service** — the `Remote Desktop Services` service (system name `TermService`). You can stop or start it manually via `Win + R` → `services.msc`.
+- **Third-party components** live in `deps\` (`rdpwrap`, `offsetfinder`, `termsrv-patcher`, `ini`). If the folders are empty, run `RDP-for-BSS.bat` → `[2]` or `powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1`.
 
-> ⚠️ Остановка службы RDP обрывает активные RDP-подключения. Если ты подключён к ПК по RDP — не останавливай службу из этой же сессии.
+> ⚠️ Stopping the RDP service drops active RDP connections. If you are connected to the PC over RDP, do not stop the service from that same session.
 
-> 💡 **Важно про версии:** секции в `rdpwrap.ini` именуются по версии файла `termsrv.dll`, а не по сборке Windows. Например, Windows может быть `10.0.26300.10251`, а `termsrv.dll` — `10.0.26100.10248`, и нужная секция будет `[10.0.26100.10248]`. OffsetFinder выводит блоки именно для версии `termsrv.dll`.
+> 💡 **Important about versions:** sections in `rdpwrap.ini` are named after the `termsrv.dll` file version, not the Windows build. For example, Windows may be `10.0.26300.10251` while `termsrv.dll` is `10.0.26100.10248`, and the required section will be `[10.0.26100.10248]`. OffsetFinder outputs blocks specifically for the `termsrv.dll` version.
 
-## Хелперы
+## Helpers
 
-### Батники (`tools`)
+### Batch files (`tools`)
 
-| Батник | Назначение |
+| Batch file | Purpose |
 |---|---|
-| `sysinfo.bat` | Показывает версию Windows, версию `termsrv.dll`, разрядность, папку OffsetFinder и статус RDP |
-| `reboot.bat` | Перезагружает ПК (с подтверждением) |
-| `enable-service.bat` | Запускает службу RDP |
-| `disable-service.bat` | Останавливает службу RDP |
+| `sysinfo.bat` | Shows the Windows version, `termsrv.dll` version, architecture, OffsetFinder folder, and RDP status |
+| `reboot.bat` | Reboots the PC (with confirmation) |
+| `enable-service.bat` | Starts the RDP service |
+| `disable-service.bat` | Stops the RDP service |
 
-### Скрипты (`scripts`)
+### Scripts (`scripts`)
 
-| Скрипт | Пункт меню | Назначение |
+| Script | Menu item | Purpose |
 |---|---|---|
-| `status.ps1` | `[1]` | Полный статус: служба, порт 3389, Wrapper, ini, патч |
-| `fetch-deps.ps1` | `[2]` | Скачать/обновить сторонние компоненты в `deps\` |
-| `patch-termsrv.ps1` | `[3]` | Запустить TermsrvPatcher |
-| `install-wrapper.ps1` | `[4]` | Установить RDP Wrapper и применить `rdpwrap.ini` |
-| `fix-ini.ps1` | `[5]` | Проверить версию `termsrv.dll` в ini и найти оффсеты |
-| `enable-rdp.ps1` | `[6]` | Включить RDP, отключить NLA, брандмауэр, пользователь |
-| `restart-service.ps1` | `[7]` | Перезапустить службу RDP |
-| `disable-rdp.ps1` | `[8]` | Выключить RDP |
-| `reboot.ps1` | `[9]` | Перезагрузить ПК |
-| `uninstall.ps1` | `[10]` | Откатить изменения |
+| `status.ps1` | `[1]` | Full status: service, port 3389, Wrapper, ini, patch |
+| `fetch-deps.ps1` | `[2]` | Download/update third-party components into `deps\` |
+| `patch-termsrv.ps1` | `[3]` | Run TermsrvPatcher |
+| `install-wrapper.ps1` | `[4]` | Install RDP Wrapper and apply `rdpwrap.ini` |
+| `fix-ini.ps1` | `[5]` | Check the `termsrv.dll` version in the ini and find offsets |
+| `enable-rdp.ps1` | `[6]` | Enable RDP, disable NLA, firewall, user |
+| `restart-service.ps1` | `[7]` | Restart the RDP service |
+| `disable-rdp.ps1` | `[8]` | Disable RDP |
+| `reboot.ps1` | `[9]` | Reboot the PC |
+| `uninstall.ps1` | `[10]` | Roll back changes |
 
 ---
 
-# Глава 1. Обход ограничений RDP
+# Chapter 1. Bypassing RDP limitations
 
-## Шаг 1. Патч `termsrv.dll`
+## Step 1. Patch `termsrv.dll`
 
-Патч рекомендуется применить сразу, чтобы не возвращаться к этому шагу позже. Он разрешает несколько одновременных RDP-сессий.
+It is recommended to apply the patch right away so you do not have to come back to this step later. It allows multiple simultaneous RDP sessions.
 
-> Патч проверялся на tiny11 Pro (Windows 11). На других версиях Windows его можно не применять и сразу перейти к шагу 3.
+> The patch was tested on tiny11 Pro (Windows 11). On other Windows versions you can skip it and go straight to step 3.
 
-1. Открой PowerShell **от имени администратора**.
-2. Запусти скрипт из папки с патчером:
+1. Open PowerShell **as administrator**.
+2. Run the script from the patcher folder:
 
    ```powershell
    cd ~\RDP_for_bss\deps\termsrv-patcher
    .\TermsrvPatcher.ps1
    ```
 
-   Если PowerShell блокирует запуск скриптов:
+   If PowerShell blocks scripts from running:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\TermsrvPatcher.ps1
    ```
 
-   Или просто запусти `RDP-for-BSS.bat` → пункт `[3]`.
+   Or simply run `RDP-for-BSS.bat` → `[3]`.
 
-Скрипт создаст резервную копию `termsrv.dll.copy`, остановит службу, применит патч и запустит службу обратно.
+The script creates a backup `termsrv.dll.copy`, stops the service, applies the patch, and starts the service again.
 
-> Если `TermsrvPatcher` пишет `Waiting for DLL lock to release...`, а затем `Could not replace termsrv.dll after 30 attempts`, значит файл удерживает процесс. Запусти меню → `[3]`: скрипт сам применит патч в обход блокировки (переименует старый `termsrv.dll` и положит на его место пропатченный).
+> If `TermsrvPatcher` prints `Waiting for DLL lock to release...` and then `Could not replace termsrv.dll after 30 attempts`, a process is holding the file. Run the menu → `[3]`: the script will apply the patch around the lock itself (it renames the old `termsrv.dll` and puts the patched one in its place).
 
-## Шаг 2. Перезагрузка
+## Step 2. Reboot
 
-Перезагрузи ПК с помощью `tools\reboot.bat` (или меню → `[9]`).
+Reboot the PC using `tools\reboot.bat` (or menu → `[9]`).
 
-## Шаг 3. Установка RDP Wrapper
+## Step 3. Install RDP Wrapper
 
-> Если у тебя **не Windows 11**, начинай с этого шага.
+> If you are **not on Windows 11**, start with this step.
 
-1. Запусти `RDP-for-BSS.bat` → пункт `[4]` — скрипт сам поставит Wrapper и сразу применит `rdpwrap.ini` из `deps\ini`. Либо открой папку `~\RDP_for_bss\deps\rdpwrap` и запусти `install.bat` **от имени администратора** (ПКМ → «Запуск от имени администратора»), затем дождись завершения. Без прав администратора `RDPWInst` напишет `Access is denied.` и Wrapper не установится.
-2. Запусти `deps\rdpwrap\RDPConf.exe` и проверь статусы:
-   - `Wrapper state: Installed` — зелёным;
-   - `Service state: Running` — зелёным.
-3. Если `Service state` не зелёный, запусти `tools\enable-service.bat` и проверь ещё раз. Если служба так и не запускается, скорее всего, RDP на этой системе недоступен.
-4. Посмотри на строку `Listener state`:
-   - `Listening` зелёным — всё в порядке, переходи к главе 2;
-   - красным — это исправимо, переходи к развилке ниже.
+1. Run `RDP-for-BSS.bat` → `[4]` — the script will install the Wrapper and immediately apply `rdpwrap.ini` from `deps\ini`. Alternatively, open `~\RDP_for_bss\deps\rdpwrap` and run `install.bat` **as administrator** (right-click → "Run as administrator"), then wait for it to finish. Without administrator rights, `RDPWInst` prints `Access is denied.` and the Wrapper is not installed.
+2. Run `deps\rdpwrap\RDPConf.exe` and check the statuses:
+   - `Wrapper state: Installed` — green;
+   - `Service state: Running` — green.
+3. If `Service state` is not green, run `tools\enable-service.bat` and check again. If the service still does not start, RDP is most likely unavailable on this system.
+4. Look at the `Listener state` line:
+   - `Listening` in green — everything is fine, proceed to chapter 2;
+   - red — this is fixable, proceed to the fork below.
 
-## Развилка: быстрый путь или гарантированный
+## Fork: fast path or guaranteed path
 
-### Вариант А. Быстрый путь (может сработать сразу)
+### Option A. Fast path (may work right away)
 
-1. Останови службу RDP: `tools\disable-service.bat`.
-2. Удали файл `C:\Program Files\RDP Wrapper\rdpwrap.ini`.
-3. Скопируй `~\RDP_for_bss\deps\ini\rdpwrap.ini` в `C:\Program Files\RDP Wrapper`.
-4. Запусти службу: `tools\enable-service.bat`.
-5. Перезагрузи ПК: `tools\reboot.bat`.
-6. Запусти `deps\rdpwrap\RDPConf.exe` и проверь результат:
-   - всё зелёное, включая `Fully supported` справа — переходи к **главе 2**;
-   - ничего не изменилось — переходи к варианту Б.
+1. Stop the RDP service: `tools\disable-service.bat`.
+2. Delete the file `C:\Program Files\RDP Wrapper\rdpwrap.ini`.
+3. Copy `~\RDP_for_bss\deps\ini\rdpwrap.ini` to `C:\Program Files\RDP Wrapper`.
+4. Start the service: `tools\enable-service.bat`.
+5. Reboot the PC: `tools\reboot.bat`.
+6. Run `deps\rdpwrap\RDPConf.exe` and check the result:
+   - everything is green, including `Fully supported` on the right — proceed to **chapter 2**;
+   - nothing changed — proceed to Option B.
 
-### Вариант Б. Гарантированный путь (поиск оффсетов)
+### Option B. Guaranteed path (finding offsets)
 
-Выполняй этот вариант, если не хочешь пробовать быстрый путь или если он не помог.
+Use this option if you do not want to try the fast path or if it did not help.
 
-1. Запусти `tools\sysinfo.bat` и посмотри разрядность системы и версию `termsrv.dll`. Открой папку `~\RDP_for_bss\deps\offsetfinder\64bit` (или `32bit` для 32-битной системы).
-2. Открой терминал в этой папке и запусти:
+1. Run `tools\sysinfo.bat` and check the system architecture and `termsrv.dll` version. Open the folder `~\RDP_for_bss\deps\offsetfinder\64bit` (or `32bit` for a 32-bit system).
+2. Open a terminal in that folder and run:
 
    ```powershell
    .\RDPWrapOffsetFinder.exe
    ```
 
-   При первом запуске утилита создаёт рядом папку `sym` и ищет оффсеты. Подожди 5–45 секунд — в консоли появятся блоки для версии твоего `termsrv.dll`.
+   On the first run, the tool creates a `sym` folder next to itself and looks up offsets. Wait 5–45 seconds — blocks for your `termsrv.dll` version will appear in the console.
 
-3. Скопируй выведенные блоки. Для примера, для `termsrv.dll` версии `10.0.26100.10248` они выглядят так:
+3. Copy the output blocks. For example, for `termsrv.dll` version `10.0.26100.10248` they look like this:
 
    ```ini
    [10.0.26100.10248]
@@ -142,67 +142,67 @@
    bInitialized.x64=135350
    ```
 
-   В некоторых случаях OffsetFinder может вывести строки вида `ERROR: DefPolicyPatch pattern not found` — в ini их вставлять не нужно, только секции и строки `key=value`.
+   In some cases OffsetFinder may print lines like `ERROR: DefPolicyPatch pattern not found` — do not paste those into the ini, only sections and `key=value` lines.
 
-4. Вставь свои блоки **в конец файла** `~\RDP_for_bss\deps\ini\rdpwrap.ini`.
+4. Paste your blocks **at the end of the file** `~\RDP_for_bss\deps\ini\rdpwrap.ini`.
 
-   > Вставляй аккуратно: между секциями должна оставаться пустая строка, секции `[версия]` и `[версия-SLInit]` должны идти отдельно, без лишних пробелов и опечаток. Если сомневаешься — попроси ИИ проверить результат.
+   > Paste carefully: there must be a blank line between sections, `[version]` and `[version-SLInit]` sections must be separate, with no extra spaces or typos. If in doubt, ask an AI to check the result.
 
-   > 💡 Можно автоматизировать: меню → `[5]` (`scripts\fix-ini.ps1`) сам запустит OffsetFinder, добавит блоки в `deps\ini\rdpwrap.ini`, сделает бэкап и применит ini.
+   > 💡 You can automate this: menu → `[5]` (`scripts\fix-ini.ps1`) runs OffsetFinder, appends the blocks to `deps\ini\rdpwrap.ini`, makes a backup, and applies the ini.
 
-5. Останови службу RDP: `tools\disable-service.bat`.
-6. Скопируй обновлённый `rdpwrap.ini` из `~\RDP_for_bss\deps\ini` в `C:\Program Files\RDP Wrapper` с заменой. Удалять старый файл заранее не нужно.
-7. Запусти службу: `tools\enable-service.bat`.
-8. Перезагрузи ПК: `tools\reboot.bat`.
-9. Запусти `deps\rdpwrap\RDPConf.exe` (или `scripts\status.ps1`) и проверь статусы:
-   - всё зелёное — переходи к главе 2;
-   - что-то красное — проверь, правильно ли вставлены блоки в `rdpwrap.ini`.
-
----
-
-# Глава 2. Настройка и подключение RDP
-
-После главы 1 RDP-хост уже работает — осталось разрешить подключение.
-
-## Шаг 4. Создай пользователя Windows
-
-Открой `Win + I` → **Учётные записи** → **Другие пользователи** → **Добавить**. Создай отдельного пользователя для RDP-сессии.
-
-> **Важно:** у пользователя, под которым будешь подключаться по RDP, обязательно должен быть **пароль**. Без пароля Windows не даст войти по удалённому рабочему столу.
-
-## Шаг 5. Включи удалённый рабочий стол
-
-Открой `Win + I` → **Система** → **Удалённый рабочий стол**:
-
-- включи переключатель **Удалённый рабочий стол**;
-- сними галочку **«Требовать проверку подлинности на уровне сети для подключения (рекомендуется)»** (`Require computers to use Network Level Authentication to connect`).
-
-> Это можно сделать скриптом: меню → `[6]` (`scripts\enable-rdp.ps1`) — он также отключит NLA, включит брандмауэр и добавит текущего пользователя в группу Remote Desktop Users.
-
-## Шаг 6. Разреши пользователю подключение
-
-На той же странице настроек нажми **«Выберите пользователей, которые могут подключаться…»** и добавь созданный аккаунт.
-
-## Шаг 7. Подключись
-
-Запусти «Подключение к удалённому рабочему столу» (`mstsc`) и укажи:
-
-- **Компьютер:** `127.0.0.2`
-- **Пользователь:** `.\ИМЯ_ПОЛЬЗОВАТЕЛЯ`
-
-> `127.0.0.2` — loopback-адрес, то есть подключение к этому же ПК. Чтобы заходить с другого устройства, укажи реальный локальный IP компьютера и разреши порт `3389` в брандмауэре.
-
-Остальные параметры подключения настрой по своему вкусу. После подключения RDP готов к использованию.
+5. Stop the RDP service: `tools\disable-service.bat`.
+6. Copy the updated `rdpwrap.ini` from `~\RDP_for_bss\deps\ini` to `C:\Program Files\RDP Wrapper`, replacing the old one. There is no need to delete the old file beforehand.
+7. Start the service: `tools\enable-service.bat`.
+8. Reboot the PC: `tools\reboot.bat`.
+9. Run `deps\rdpwrap\RDPConf.exe` (or `scripts\status.ps1`) and check the statuses:
+   - everything is green — proceed to chapter 2;
+   - something is red — check that the blocks were pasted into `rdpwrap.ini` correctly.
 
 ---
 
-# Если что-то не так
+# Chapter 2. Configuring and connecting via RDP
 
-## Defender блокирует RDP Wrapper (`PUA:Win32/RDPWrap`)
+After chapter 1, the RDP host is already working — all that remains is to allow the connection.
 
-Windows Defender определяет RDP Wrapper как нежелательную программу (`PUA:Win32/RDPWrap`) и может блокировать запуск `RDPWInst.exe` — в PowerShell это выглядит как `Program "RDPWInst.exe" failed to run: Access is denied`, а в журнале защиты появляется событие `1116` с именем `PUA:Win32/RDPWrap`.
+## Step 4. Create a Windows user
 
-Добавь папку проекта в исключения в **админском PowerShell** (путь подставь свой):
+Open `Win + I` → **Accounts** → **Other users** → **Add**. Create a separate user for the RDP session.
+
+> **Important:** the user you will use to connect over RDP must have a **password**. Windows will not allow remote desktop connections without one.
+
+## Step 5. Enable Remote Desktop
+
+Open `Win + I` → **System** → **Remote Desktop**:
+
+- turn on the **Remote Desktop** toggle;
+- uncheck **"Require computers to use Network Level Authentication to connect (recommended)"**.
+
+> You can also do this with a script: menu → `[6]` (`scripts\enable-rdp.ps1`) — it also disables NLA, enables the firewall, and adds the current user to the Remote Desktop Users group.
+
+## Step 6. Allow the user to connect
+
+On the same settings page, click **"Select users that can remotely access this PC"** and add the account you created.
+
+## Step 7. Connect
+
+Launch "Remote Desktop Connection" (`mstsc`) and enter:
+
+- **Computer:** `127.0.0.2`
+- **User:** `.\USERNAME`
+
+> `127.0.0.2` is a loopback address, meaning a connection to this same PC. To connect from another device, use the PC's actual local IP address and allow port `3389` in the firewall.
+
+Adjust the remaining connection settings as you like. Once connected, RDP is ready to use.
+
+---
+
+# Troubleshooting
+
+## Defender blocks RDP Wrapper (`PUA:Win32/RDPWrap`)
+
+Windows Defender identifies RDP Wrapper as a potentially unwanted application (`PUA:Win32/RDPWrap`) and may block `RDPWInst.exe` from running — in PowerShell this looks like `Program "RDPWInst.exe" failed to run: Access is denied`, and the protection log shows event `1116` with the name `PUA:Win32/RDPWrap`.
+
+Add the project folder to exclusions in an **administrator PowerShell** (use your own path):
 
 ```powershell
 Add-MpPreference -ExclusionPath "C:\RDP_for_bss"
@@ -211,14 +211,14 @@ Add-MpPreference -ExclusionProcess "RDPWrapOffsetFinder.exe"
 Add-MpPreference -ExclusionPath "C:\Program Files\RDP Wrapper"
 ```
 
-Проверить, что исключения применились:
+To verify the exclusions were applied:
 
 ```powershell
 Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
 ```
 
-Если сторонний антивирус (Kaspersky, Dr.Web, ESET, Avast и т. п.) тоже ругается — добавь те же пути в его исключения. Если `RDPWInst.exe` уже удалён или повреждён защитой, удали папку `deps\rdpwrap` и запусти `RDP-for-BSS.bat` → `[2]`, затем `[4]`.
+If a third-party antivirus (Kaspersky, Dr.Web, ESET, Avast, etc.) also flags it, add the same paths to its exclusions. If `RDPWInst.exe` has already been deleted or quarantined, remove the `deps\rdpwrap` folder and run `RDP-for-BSS.bat` → `[2]`, then `[4]`.
 
-## `install.bat` пишет `Access is denied.`
+## `install.bat` says `Access is denied.`
 
-Скорее всего, батник запущен без прав администратора (в заголовке окна нет `Администратор:`). Запускай установку через `RDP-for-BSS.bat` → `[4]` — меню само запросит UAC. Либо открой `deps\rdpwrap\install.bat` через ПКМ → «Запуск от имени администратора». Если окно точно админское, а ошибка та же — это Defender, см. раздел выше.
+Most likely the batch file was run without administrator rights (the window title does not start with `Administrator:`). Run the installation via `RDP-for-BSS.bat` → `[4]` — the menu requests UAC elevation itself. Alternatively, right-click `deps\rdpwrap\install.bat` → "Run as administrator". If the window is definitely elevated and the error is the same, it is Defender — see the section above.

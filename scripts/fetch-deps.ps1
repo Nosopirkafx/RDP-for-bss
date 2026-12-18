@@ -1,11 +1,11 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Скачивает сторонние компоненты из официальных источников в deps\.
+    Downloads third-party components from official sources into deps\.
 .DESCRIPTION
-    Репозиторий не распространяет чужие бинарники и rdpwrap.ini.
-    Скрипт скачивает их с оригинальных GitHub-репозиториев авторов.
-    Уже существующие файлы не перезаписываются без -Force.
+    This repository does not distribute third-party binaries or rdpwrap.ini.
+    The script downloads them from the authors' original GitHub repositories.
+    Existing files are not overwritten unless -Force is specified.
 #>
 param([switch]$Force)
 
@@ -22,11 +22,11 @@ $urls = [ordered]@{
 
 function Get-File {
     param([string]$Uri, [string]$OutFile)
-    Write-Host ('  Скачивание: ' + $Uri) -ForegroundColor Gray
+    Write-Host ('  Downloading: ' + $Uri) -ForegroundColor Gray
     Invoke-WebRequest -Uri $Uri -OutFile $OutFile -UseBasicParsing
 }
 
-Write-Header 'Загрузка сторонних компонентов (deps)'
+Write-Header 'Downloading third-party components (deps)'
 $failed = $false
 $tmpDir = Join-Path $env:TEMP ('rdp-for-bss-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
@@ -41,13 +41,13 @@ try {
             if (Test-Path -LiteralPath $script:RdpWrapDir) { Remove-Item -LiteralPath $script:RdpWrapDir -Recurse -Force }
             New-Item -ItemType Directory -Force -Path $script:RdpWrapDir | Out-Null
             Expand-Archive -LiteralPath $zip -DestinationPath $script:RdpWrapDir -Force
-            Write-Ok 'RDP Wrapper v1.6.2 установлен в deps\rdpwrap.'
+            Write-Ok 'RDP Wrapper v1.6.2 installed to deps\rdpwrap.'
         } catch {
-            Write-Err ('Не удалось скачать RDP Wrapper: ' + $_.Exception.Message)
+            Write-Err ('Failed to download RDP Wrapper: ' + $_.Exception.Message)
             $failed = $true
         }
     } else {
-        Write-Ok 'RDP Wrapper уже есть в deps\rdpwrap (пропуск, -Force для перезагрузки).'
+        Write-Ok 'RDP Wrapper already exists in deps\rdpwrap (skipped, use -Force to re-download).'
     }
 
     # --- RDPWrapOffsetFinder ---
@@ -59,13 +59,13 @@ try {
             if (Test-Path -LiteralPath $script:OffsetFinderDir) { Remove-Item -LiteralPath $script:OffsetFinderDir -Recurse -Force }
             New-Item -ItemType Directory -Force -Path $script:OffsetFinderDir | Out-Null
             Expand-Archive -LiteralPath $zip -DestinationPath $script:OffsetFinderDir -Force
-            Write-Ok 'RDPWrapOffsetFinder v1.0 установлен в deps\offsetfinder.'
+            Write-Ok 'RDPWrapOffsetFinder v1.0 installed to deps\offsetfinder.'
         } catch {
-            Write-Err ('Не удалось скачать RDPWrapOffsetFinder: ' + $_.Exception.Message)
+            Write-Err ('Failed to download RDPWrapOffsetFinder: ' + $_.Exception.Message)
             $failed = $true
         }
     } else {
-        Write-Ok 'RDPWrapOffsetFinder уже есть в deps\offsetfinder (пропуск, -Force для перезагрузки).'
+        Write-Ok 'RDPWrapOffsetFinder already exists in deps\offsetfinder (skipped, use -Force to re-download).'
     }
 
     # --- TermsrvPatcher ---
@@ -74,32 +74,32 @@ try {
             $dir = Split-Path -Parent $script:PatcherPath
             New-Item -ItemType Directory -Force -Path $dir | Out-Null
             Get-File -Uri $urls.Patcher -OutFile $script:PatcherPath
-            Write-Ok 'TermsrvPatcher.ps1 скачан в deps\termsrv-patcher.'
+            Write-Ok 'TermsrvPatcher.ps1 downloaded to deps\termsrv-patcher.'
         } catch {
-            Write-Err ('Не удалось скачать TermsrvPatcher: ' + $_.Exception.Message)
+            Write-Err ('Failed to download TermsrvPatcher: ' + $_.Exception.Message)
             $failed = $true
         }
     } else {
-        Write-Ok 'TermsrvPatcher уже есть в deps\termsrv-patcher (пропуск, -Force для перезагрузки).'
+        Write-Ok 'TermsrvPatcher already exists in deps\termsrv-patcher (skipped, use -Force to re-download).'
     }
 
     # --- rdpwrap.ini ---
     if ($Force -or -not (Test-Path -LiteralPath $script:RepoIniPath)) {
         if ($Force -and (Test-Path -LiteralPath $script:RepoIniPath)) {
-            Write-Warn 'rdpwrap.ini будет перезаписан — твои добавленные секции пропадут (бэкап: rdpwrap.ini.bak).'
+            Write-Warn 'rdpwrap.ini will be overwritten — your added sections will be lost (backup: rdpwrap.ini.bak).'
             Copy-Item -LiteralPath $script:RepoIniPath -Destination ($script:RepoIniPath + '.bak') -Force
         }
         try {
             $dir = Split-Path -Parent $script:RepoIniPath
             New-Item -ItemType Directory -Force -Path $dir | Out-Null
             Get-File -Uri $urls.Ini -OutFile $script:RepoIniPath
-            Write-Ok 'rdpwrap.ini скачан в deps\ini.'
+            Write-Ok 'rdpwrap.ini downloaded to deps\ini.'
         } catch {
-            Write-Err ('Не удалось скачать rdpwrap.ini: ' + $_.Exception.Message)
+            Write-Err ('Failed to download rdpwrap.ini: ' + $_.Exception.Message)
             $failed = $true
         }
     } else {
-        Write-Ok 'rdpwrap.ini уже есть в deps\ini (пропуск, -Force для перезагрузки).'
+        Write-Ok 'rdpwrap.ini already exists in deps\ini (skipped, use -Force to re-download).'
     }
 } finally {
     Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -107,7 +107,7 @@ try {
 
 Write-Host ''
 if ($failed) {
-    Write-Err 'Часть компонентов не скачалась. Проверь интернет-соединение и повтори запуск.'
+    Write-Err 'Some components failed to download. Check your internet connection and try again.'
     exit 1
 }
-Write-Ok 'Все зависимости на месте.'
+Write-Ok 'All dependencies are in place.'

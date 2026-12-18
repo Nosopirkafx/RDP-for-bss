@@ -1,88 +1,88 @@
 # RDP for BSS
 
-Набор скриптов и пошаговая инструкция для быстрой настройки **RDP на обычной Windows (Home / Pro)** — чтобы Bee Swarm Simulator с макросом оставался в активной сессии, пока ты пользуешься ПК или подключаешься к нему с другого устройства.
+A set of scripts and a step-by-step guide to quickly set up **RDP on regular Windows (Home / Pro)** — so that Bee Swarm Simulator with a macro stays in an active session while you use the PC or connect to it from another device.
 
-> Проект не аффилирован с Microsoft, Roblox Corporation, разработчиками Bee Swarm Simulator и авторами сторонних компонентов. Всё делается только на своём ПК и на свой страх и риск.
+> This project is not affiliated with Microsoft, Roblox Corporation, the Bee Swarm Simulator developers, or the authors of the third-party components. Use it only on your own PC and at your own risk.
 
-📖 **Пошаговая инструкция:** [GUIDE.md](GUIDE.md)
+📖 **Step-by-step guide:** [GUIDE.md](GUIDE.md)
 
 ---
 
-## Возможности
+## Features
 
-- **Меню-помощник** `RDP-for-BSS.bat` — запуск нужного действия цифрой, без запоминания команд.
-- **Проверка статуса** — служба RDP, порт 3389, RDP Wrapper, `rdpwrap.ini`, патч `termsrv.dll`.
-- **Автозагрузка зависимостей** — RDP Wrapper, TermsrvPatcher, RDPWrapOffsetFinder и `rdpwrap.ini` скачиваются из официальных репозиториев авторов.
-- **Автоподбор оффсетов** — если твоей версии `termsrv.dll` нет в `rdpwrap.ini`, `fix-ini.ps1` сам запустит OffsetFinder и добавит секции в конфиг.
-- **Включение RDP** — реестр, отключение NLA, правило брандмауэра, добавление пользователя в Remote Desktop Users.
-- **Откат** — удаление обёртки и возврат оригинального `termsrv.dll` из бэкапа.
+- **Helper menu** `RDP-for-BSS.bat` — pick an action with a number, no need to remember commands.
+- **Status check** — RDP service, port 3389, RDP Wrapper, `rdpwrap.ini`, `termsrv.dll` patch.
+- **Automatic dependency download** — RDP Wrapper, TermsrvPatcher, RDPWrapOffsetFinder and `rdpwrap.ini` are downloaded from the authors' official repositories.
+- **Automatic offset lookup** — if your `termsrv.dll` version is missing from `rdpwrap.ini`, `fix-ini.ps1` runs OffsetFinder and appends the sections to the config.
+- **Enabling RDP** — registry, NLA, firewall rule, adding the user to Remote Desktop Users.
+- **Rollback** — removes the wrapper and restores the original `termsrv.dll` from the backup.
 
-## Как это работает
+## How it works
 
-На клиентских Windows RDP либо выключен, либо не пускает вторую сессию. Используется связка:
+On client editions of Windows, RDP is either disabled or does not allow a second session. This project uses a combination of:
 
-1. **RDP Wrapper** — подменяет `termsrv.dll` обёрткой и включает RDP-хост на клиентской системе.
-2. **`rdpwrap.ini` + OffsetFinder** — конфиг с оффсетами под версию `termsrv.dll`. Секции именуются по версии `termsrv.dll`, а не по сборке Windows — они могут отличаться.
-3. **TermsrvPatcher** — патчит `termsrv.dll`, разрешая несколько одновременных RDP-сессий.
+1. **RDP Wrapper** — replaces `termsrv.dll` with a wrapper and enables the RDP host on a client system.
+2. **`rdpwrap.ini` + OffsetFinder** — a config with offsets for your `termsrv.dll` version. Sections are named after the `termsrv.dll` version, not the Windows build — they can differ.
+3. **TermsrvPatcher** — patches `termsrv.dll` to allow multiple simultaneous RDP sessions.
 
-После настройки RDP слушает порт `3389`, сессия с игрой остаётся активной, а подключиться можно через `mstsc` (в том числе к этому же ПК по `127.0.0.2`).
+After setup, RDP listens on port `3389`, the game session stays active, and you can connect via `mstsc` (including to the same PC via `127.0.0.2`).
 
-## Требования
+## Requirements
 
-- Windows 10 или Windows 11 (Home / Pro), права администратора.
-- 64-битная система (для 32-битной в OffsetFinder есть отдельная папка).
-- PowerShell 5.1 (встроен в Windows).
-- Доступ в интернет для `fetch-deps.ps1` (и для символов при поиске оффсетов).
-- Отключённый быстрый запуск (Fast Startup) в электропитании — рекомендуется.
-- Антивирус / Защитник Windows могут ругаться на патчер и обёртку (`PUA:Win32/RDPWrap`) и блокировать `RDPWInst.exe` с `Access is denied` — добавь папку проекта в исключения, команды см. в [GUIDE.md](GUIDE.md#defender-блокирует-rdp-wrapper-puawin32rdpwrap).
+- Windows 10 or Windows 11 (Home / Pro), administrator rights.
+- 64-bit system (OffsetFinder also has a separate folder for 32-bit).
+- PowerShell 5.1 (built into Windows).
+- Internet access for `fetch-deps.ps1` (and for symbols during offset lookup).
+- Fast Startup disabled in power settings — recommended.
+- Antivirus / Windows Defender may flag the patcher and the wrapper (`PUA:Win32/RDPWrap`) and block `RDPWInst.exe` with `Access is denied` — add the project folder to exclusions; see the commands in [GUIDE.md](GUIDE.md#if-defender-blocks-rdp-wrapper-puawin32rdpwrap).
 
-## Быстрый старт
+## Quick start
 
-1. Скачай репозиторий (Code → Download ZIP или `git clone`).
-2. Запусти **`RDP-for-BSS.bat`** в корне — откроется меню, права администратора запросятся автоматически.
-3. Пройди пункты по порядку:
+1. Download the repository (Code → Download ZIP or `git clone`).
+2. Run **`RDP-for-BSS.bat`** in the root — the menu opens and requests administrator rights automatically.
+3. Follow the menu items in order:
 
-   | Пункт меню | Что делает |
+   | Menu item | What it does |
    |---|---|
-   | `[1]` | Полный статус системы |
-   | `[2]` | Скачать/обновить сторонние компоненты в `deps\` |
-   | `[3]` | Пропатчить `termsrv.dll` (TermsrvPatcher) |
-   | `[4]` | Установить RDP Wrapper + применить `rdpwrap.ini` |
-   | `[5]` | Проверить версию `termsrv.dll` в ini / найти оффсеты |
-   | `[6]` | Включить RDP (реестр, NLA, брандмауэр, пользователь) |
-   | `[7]` | Перезапустить службу RDP |
-   | `[8]` | Выключить RDP |
-   | `[9]` | Перезагрузить ПК |
-   | `[10]` | Откатить изменения |
+   | `[1]` | Full system status |
+   | `[2]` | Download/update third-party components into `deps\` |
+   | `[3]` | Patch `termsrv.dll` (TermsrvPatcher) |
+   | `[4]` | Install RDP Wrapper + apply `rdpwrap.ini` |
+   | `[5]` | Check the `termsrv.dll` version in the ini / find offsets |
+   | `[6]` | Enable RDP (registry, NLA, firewall, user) |
+   | `[7]` | Restart the RDP service |
+   | `[8]` | Disable RDP |
+   | `[9]` | Reboot the PC |
+   | `[10]` | Roll back changes |
 
-4. Если что-то идёт не так или хочешь пройти вручную — см. [GUIDE.md](GUIDE.md).
-5. В конце создай пользователя Windows **с паролем**, включи удалённый рабочий стол и подключись через `mstsc`.
+4. If something goes wrong or you prefer to do it manually — see [GUIDE.md](GUIDE.md).
+5. Finally, create a Windows user **with a password**, enable Remote Desktop, and connect via `mstsc`.
 
-> ⚠️ Остановка службы `TermService` (пункты `disable-service.bat`, `disable-rdp.ps1`, `restart-service.ps1`) обрывает активные RDP-подключения.
+> ⚠️ Stopping the `TermService` service (`disable-service.bat`, `disable-rdp.ps1`, `restart-service.ps1`) drops active RDP connections.
 
-## Скрипты
+## Scripts
 
-| Файл | Назначение |
+| File | Purpose |
 |---|---|
-| `RDP-for-BSS.bat` | Лаунчер меню `scripts\menu.ps1` |
-| `scripts\common.ps1` | Общие функции и пути |
-| `scripts\menu.ps1` | Интерактивное меню |
-| `scripts\status.ps1` | Статус системы и RDP (не требует админа) |
-| `scripts\fetch-deps.ps1` | Загрузка сторонних компонентов в `deps\` |
-| `scripts\patch-termsrv.ps1` | Запуск TermsrvPatcher с подтверждением |
-| `scripts\install-wrapper.ps1` | Установка RDP Wrapper и применение ini |
-| `scripts\fix-ini.ps1` | Проверка секции в ini и автопоиск оффсетов |
-| `scripts\enable-rdp.ps1` | Включение RDP, NLA, брандмауэр, пользователь |
-| `scripts\disable-rdp.ps1` | Выключение RDP |
-| `scripts\restart-service.ps1` | Перезапуск `TermService` |
-| `scripts\reboot.ps1` | Перезагрузка ПК с подтверждением |
-| `scripts\uninstall.ps1` | Откат изменений |
-| `tools\sysinfo.bat` | Версия Windows, версия `termsrv.dll`, разрядность, статус |
-| `tools\reboot.bat` | Перезагрузка ПК |
-| `tools\enable-service.bat` | Запуск службы RDP |
-| `tools\disable-service.bat` | Остановка службы RDP |
+| `RDP-for-BSS.bat` | Launcher for the `scripts\menu.ps1` menu |
+| `scripts\common.ps1` | Shared functions and paths |
+| `scripts\menu.ps1` | Interactive menu |
+| `scripts\status.ps1` | System and RDP status (does not require admin) |
+| `scripts\fetch-deps.ps1` | Downloads third-party components into `deps\` |
+| `scripts\patch-termsrv.ps1` | Runs TermsrvPatcher with confirmation |
+| `scripts\install-wrapper.ps1` | Installs RDP Wrapper and applies the ini |
+| `scripts\fix-ini.ps1` | Checks the ini section and finds offsets automatically |
+| `scripts\enable-rdp.ps1` | Enables RDP, NLA, firewall, user |
+| `scripts\disable-rdp.ps1` | Disables RDP |
+| `scripts\restart-service.ps1` | Restarts `TermService` |
+| `scripts\reboot.ps1` | Reboots the PC with confirmation |
+| `scripts\uninstall.ps1` | Rolls back changes |
+| `tools\sysinfo.bat` | Windows version, `termsrv.dll` version, architecture, status |
+| `tools\reboot.bat` | Reboots the PC |
+| `tools\enable-service.bat` | Starts the RDP service |
+| `tools\disable-service.bat` | Stops the RDP service |
 
-## Структура репозитория
+## Repository structure
 
 ```
 RDP_for_bss/
@@ -112,25 +112,25 @@ RDP_for_bss/
 │   ├── restart-service.ps1
 │   ├── reboot.ps1
 │   └── uninstall.ps1
-└── deps/               # не коммитится (см. .gitignore)
+└── deps/               # not committed (see .gitignore)
     ├── README.md
-    ├── rdpwrap/               # RDP Wrapper (скачивается fetch-deps.ps1)
+    ├── rdpwrap/               # RDP Wrapper (downloaded by fetch-deps.ps1)
     ├── offsetfinder/          # RDPWrapOffsetFinder
     ├── termsrv-patcher/       # TermsrvPatcher.ps1
     └── ini/                   # rdpwrap.ini
 ```
 
-## Сторонние компоненты и лицензия
+## Third-party components and license
 
-- Собственный код и документация — под лицензией [MIT](LICENSE).
-- Чужие бинарники и `rdpwrap.ini` **не входят в репозиторий**: `.gitignore` исключает всё содержимое `deps/`, кроме `README.md`. Скрипт `fetch-deps.ps1` скачивает их из официальных источников авторов.
-- Авторы и лицензии: [CREDITS.md](CREDITS.md).
+- Original code and documentation are licensed under [MIT](LICENSE).
+- Third-party binaries and `rdpwrap.ini` are **not included in the repository**: `.gitignore` excludes everything in `deps/` except `README.md`. `fetch-deps.ps1` downloads them from the authors' official sources.
+- Authors and licenses: [CREDITS.md](CREDITS.md).
 
-## Откат изменений
+## Rollback
 
-- Меню → `[10] Откатить изменения` (или `scripts\uninstall.ps1`).
-- Вручную: `deps\rdpwrap\uninstall.bat`, затем вернуть `C:\Windows\System32\termsrv.dll.copy` поверх `termsrv.dll`.
+- Menu → `[10] Roll back changes` (or `scripts\uninstall.ps1`).
+- Manually: `deps\rdpwrap\uninstall.bat`, then copy `C:\Windows\System32\termsrv.dll.copy` over `termsrv.dll`.
 
-## Дисклеймер
+## Disclaimer
 
-Патч системных файлов и установка обёртки могут конфликтовать с обновлениями Windows, антивирусами и политиками безопасности. После крупных обновлений Windows оффсеты и патч может понадобиться обновить заново. Авторы репозитория не несут ответственности за блокировки аккаунтов, поломки системы или нарушения правил сторонних сервисов.
+Patching system files and installing the wrapper may conflict with Windows updates, antivirus software, and security policies. After major Windows updates, offsets and the patch may need to be updated again. The repository authors are not responsible for account bans, system damage, or violations of third-party service rules.

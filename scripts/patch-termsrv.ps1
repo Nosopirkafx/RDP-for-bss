@@ -1,20 +1,20 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Запускает TermsrvPatcher (патч termsrv.dll для нескольких RDP-сессий).
-    Если termsrv.dll залочен процессом и не перезаписывается — применяет патч
-    через переименование старого файла (rename-swap).
+    Runs TermsrvPatcher (patches termsrv.dll for multiple RDP sessions).
+    If termsrv.dll is locked by a process and cannot be overwritten, applies the patch
+    by renaming the old file (rename-swap).
 #>
 param([switch]$Force)
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 Assert-Admin -ScriptPath $PSCommandPath -Arguments $args
 
-Write-Header 'Патч termsrv.dll (TermsrvPatcher)'
+Write-Header 'Patch termsrv.dll (TermsrvPatcher)'
 
 if (-not (Test-Path -LiteralPath $script:PatcherPath)) {
-    Write-Err ('Не найден TermsrvPatcher: ' + $script:PatcherPath)
-    Write-Info 'Запусти: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
+    Write-Err ('TermsrvPatcher not found: ' + $script:PatcherPath)
+    Write-Info 'Run: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
     exit 1
 }
 
@@ -22,25 +22,25 @@ $termsrv     = Join-Path $env:SystemRoot 'System32\termsrv.dll'
 $patchedFile = Join-Path $env:SystemRoot 'System32\termsrv.dll.patched'
 $backupFile  = $script:TermsrvBackupPath
 
-# Уже пропатчен? (termsrv.dll отличается от бэкапа termsrv.dll.copy)
+# Already patched? (termsrv.dll differs from the termsrv.dll.copy backup)
 if ((Test-Path -LiteralPath $backupFile) -and (Test-Path -LiteralPath $termsrv) -and -not (Test-FilesEqual $termsrv $backupFile)) {
-    Write-Ok 'termsrv.dll уже пропатчен — повторный патч не нужен.'
-    Write-Info 'Если хочешь применить патч заново — сначала запусти [10] (откат), затем [3].'
+    Write-Ok 'termsrv.dll is already patched — no need to patch again.'
+    Write-Info 'To re-apply the patch, first run [10] (rollback), then [3].'
     exit 0
 }
 
 if (-not $Force) {
-    Write-Warn 'Скрипт изменит системный файл termsrv.dll.'
-    Write-Info 'Перед изменением будет создан бэкап termsrv.dll.copy.'
-    $answer = Read-Host '  Продолжить? (y/n)'
-    if ($answer -notmatch '^[yYдД]') {
-        Write-Info 'Отменено.'
+    Write-Warn 'This script will modify the system file termsrv.dll.'
+    Write-Info 'A backup will be created first: termsrv.dll.copy.'
+    $answer = Read-Host '  Continue? (y/n)'
+    if ($answer -notmatch '^[yY]') {
+        Write-Info 'Cancelled.'
         exit 0
     }
 }
 
-# Убираем старый termsrv.dll.patched (если остался от прошлых запусков), чтобы
-# после запуска патчера точно понять, создал ли он новый файл.
+# Remove the old termsrv.dll.patched (if left from previous runs) so that after running
+# the patcher we can tell for sure whether it created a new file.
 if (Test-Path -LiteralPath $patchedFile) {
     Remove-Item -LiteralPath $patchedFile -Force -ErrorAction SilentlyContinue
 }
@@ -52,24 +52,24 @@ $isApplied = $false
 if ($hasFreshPatch -and (Test-FilesEqual $termsrv $patchedFile)) {
     $isApplied = $true
 } elseif ((Test-Path -LiteralPath $backupFile) -and -not (Test-FilesEqual $termsrv $backupFile)) {
-    # Патч уже был применён (TermsrvPatcher мог написать «The file is already patched»).
+    # The patch was already applied (TermsrvPatcher may have printed "The file is already patched").
     $isApplied = $true
 }
 
 if ($isApplied) {
     Remove-Item -LiteralPath $patchedFile -Force -ErrorAction SilentlyContinue
     Write-Host ''
-    Write-Ok 'Патч termsrv.dll применён.'
-    Write-Info 'Перезагрузи ПК: tools\reboot.bat (или [9] в меню).'
+    Write-Ok 'termsrv.dll patch applied.'
+    Write-Info 'Reboot the PC: tools\reboot.bat (or [9] in the menu).'
     exit 0
 }
 
 if ($hasFreshPatch) {
-    # Патчер создал termsrv.dll.patched, но не смог переписать termsrv.dll на месте:
-    # файл удерживает какой-то процесс. Применяем патч через переименование.
+    # The patcher created termsrv.dll.patched but could not overwrite termsrv.dll in place:
+    # some process is holding the file. Apply the patch by renaming the old file.
     Write-Host ''
-    Write-Warn 'termsrv.dll не перезаписался на месте (файл удерживается процессом).'
-    Write-Info 'Применяю патч через переименование старого termsrv.dll...'
+    Write-Warn 'termsrv.dll could not be overwritten in place (the file is held by a process).'
+    Write-Info 'Applying the patch by renaming the old termsrv.dll...'
 
     $applied = $false
     try {
@@ -80,35 +80,35 @@ if ($hasFreshPatch) {
             Start-Sleep -Milliseconds 500
         }
         if ((Get-Service -Name TermService).Status -ne 'Stopped') {
-            throw 'служба TermService не остановилась за 20 секунд'
+            throw 'TermService did not stop within 20 seconds'
         }
 
         $res = Replace-SystemFile -Source $patchedFile -Destination $termsrv -Retries 3 -RetryDelayMs 1000
         if (-not $res.Success) { throw $res.Error }
 
         Remove-Item -LiteralPath $patchedFile -Force -ErrorAction SilentlyContinue
-        Write-Ok 'Патч termsrv.dll применён.'
+        Write-Ok 'termsrv.dll patch applied.'
         if ($res.Swapped) {
-            Write-Info ('Старый termsrv.dll был залочен и переименован в ' + (Split-Path -Leaf $res.OldPath) + ' — удалится при перезагрузке.')
+            Write-Info ('The old termsrv.dll was locked and renamed to ' + (Split-Path -Leaf $res.OldPath) + ' — it will be deleted on reboot.')
         }
         if ($res.AclRestored -eq $false) {
-            Write-Warn 'Не удалось вернуть исходный ACL на termsrv.dll.'
+            Write-Warn 'Could not restore the original ACL on termsrv.dll.'
         }
         $applied = $true
     } catch {
-        Write-Err ('Не удалось применить патч: ' + $_.Exception.Message)
-        Write-Info 'Попробуй перезагрузить ПК и запустить [3] ещё раз.'
+        Write-Err ('Could not apply the patch: ' + $_.Exception.Message)
+        Write-Info 'Try rebooting the PC and running [3] again.'
     } finally {
         try { Start-Service -Name TermService -ErrorAction SilentlyContinue } catch { }
     }
 
     if (-not $applied) { exit 1 }
     Write-Host ''
-    Write-Warn 'Обязательно перезагрузи ПК: tools\reboot.bat (или [9] в меню).'
+    Write-Warn 'You must reboot the PC: tools\reboot.bat (or [9] in the menu).'
     exit 0
 }
 
-Write-Err 'TermsrvPatcher не создал пропатченный termsrv.dll.'
-Write-Info 'Возможные причины: паттерн не найден для этой версии termsrv.dll или версия Windows не поддерживается.'
-Write-Info 'Подробности — в выводе TermsrvPatcher выше.'
+Write-Err 'TermsrvPatcher did not create a patched termsrv.dll.'
+Write-Info 'Possible reasons: pattern not found for this termsrv.dll version, or the Windows version is not supported.'
+Write-Info 'See the TermsrvPatcher output above for details.'
 exit 1

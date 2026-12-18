@@ -1,37 +1,37 @@
 # deps
 
-Сюда складываются сторонние компоненты, которые нужны скриптам. Содержимое этой папки (кроме этого файла) **игнорируется Git** — в репозитории бинарники и чужие конфиги не хранятся.
+Third-party components required by the scripts are stored here. The contents of this folder (except for this file) are **ignored by Git** — no binaries or third-party configs are stored in the repository.
 
-## Как заполнить
+## How to populate
 
-Автоматически (рекомендуется):
+Automatically (recommended):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1
 ```
 
-Скрипт скачает актуальные версии из официальных репозиториев:
+The script downloads the latest versions from the official repositories:
 
-| Папка | Что внутри | Источник |
+| Folder | Contents | Source |
 |---|---|---|
 | `rdpwrap\` | `RDPWInst.exe`, `RDPConf.exe`, `RDPCheck.exe`, `install.bat`, `update.bat`, `uninstall.bat` | https://github.com/stascorp/rdpwrap/releases/tag/v1.6.2 |
-| `offsetfinder\` | `32bit\` и `64bit\` с `RDPWrapOffsetFinder.exe` и библиотеками | https://github.com/llccd/RDPWrapOffsetFinder/releases/tag/v1.0 |
+| `offsetfinder\` | `32bit\` and `64bit\` with `RDPWrapOffsetFinder.exe` and libraries | https://github.com/llccd/RDPWrapOffsetFinder/releases/tag/v1.0 |
 | `termsrv-patcher\` | `TermsrvPatcher.ps1` | https://github.com/fabianosrc/TermsrvPatcher |
 | `ini\` | `rdpwrap.ini` | https://github.com/affinityv/INI-RDPWRAP |
 
-## Вручную
+## Manually
 
-Если `fetch-deps.ps1` недоступен, скачай архивы по ссылкам выше и распакуй:
+If `fetch-deps.ps1` is unavailable, download the archives from the links above and extract them:
 
-- `RDPWrap-v1.6.2.zip` → в `deps\rdpwrap\`
-- `RDPWrapOffsetFinder-1.0.zip` → в `deps\offsetfinder\` (должны получиться подпапки `32bit` и `64bit`)
-- `TermsrvPatcher.ps1` → в `deps\termsrv-patcher\TermsrvPatcher.ps1`
-- `rdpwrap.ini` → в `deps\ini\rdpwrap.ini`
+- `RDPWrap-v1.6.2.zip` → into `deps\rdpwrap\`
+- `RDPWrapOffsetFinder-1.0.zip` → into `deps\offsetfinder\` (the `32bit` and `64bit` subfolders must be present)
+- `TermsrvPatcher.ps1` → into `deps\termsrv-patcher\TermsrvPatcher.ps1`
+- `rdpwrap.ini` → into `deps\ini\rdpwrap.ini`
 
-## Свои оффсеты
+## Custom offsets
 
-Если `scripts\fix-ini.ps1` добавил секции для твоей версии `termsrv.dll`, они сохраняются в `deps\ini\rdpwrap.ini`. Этот файл также не коммитится — при необходимости перенеси нужные секции вручную или сделай резервную копию.
+If `scripts\fix-ini.ps1` added sections for your `termsrv.dll` version, they are saved in `deps\ini\rdpwrap.ini`. This file is also not committed — copy the needed sections manually or make a backup if required.
 
-## Лицензии
+## Licenses
 
-См. [CREDITS.md](../CREDITS.md). Все права на компоненты принадлежат их авторам.
+See [CREDITS.md](../CREDITS.md). All rights to the components belong to their authors.

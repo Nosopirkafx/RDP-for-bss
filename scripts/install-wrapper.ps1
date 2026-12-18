@@ -1,67 +1,67 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Устанавливает RDP Wrapper и копирует rdpwrap.ini из deps\ini в Program Files\RDP Wrapper.
+    Installs RDP Wrapper and copies rdpwrap.ini from deps\ini to Program Files\RDP Wrapper.
 #>
 param([switch]$SkipIni)
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 Assert-Admin -ScriptPath $PSCommandPath -Arguments $args
 
-Write-Header 'Установка RDP Wrapper'
+Write-Header 'Installing RDP Wrapper'
 
 $instExe = Join-Path $script:RdpWrapDir 'RDPWInst.exe'
 if (-not (Test-Path -LiteralPath $instExe)) {
-    Write-Err ('Не найден RDPWInst.exe: ' + $instExe)
-    Write-Info 'Запусти: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
+    Write-Err ('RDPWInst.exe not found: ' + $instExe)
+    Write-Info 'Run: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
     exit 1
 }
 
-Write-Host '  Запуск RDPWInst.exe -i -o ...' -ForegroundColor Gray
+Write-Host '  Running RDPWInst.exe -i -o ...' -ForegroundColor Gray
 $launchError = $null
 try {
     & $instExe -i -o
     if ($LASTEXITCODE -ne 0) {
-        $launchError = 'RDPWInst завершился с кодом ' + $LASTEXITCODE
+        $launchError = 'RDPWInst exited with code ' + $LASTEXITCODE
     }
 } catch {
-    # Например, "Program RDPWInst.exe failed to run: Access is denied" — exe заблокирован антивирусом.
+    # For example, "Program RDPWInst.exe failed to run: Access is denied" — the exe is blocked by antivirus.
     $launchError = $_.Exception.Message
 }
 
-# Надёжнее проверять результат по файлу rdpwrap.dll, а не только по коду возврата.
+# Checking for rdpwrap.dll is more reliable than relying on the exit code alone.
 $wrapperInstalled = Test-Path -LiteralPath $script:SystemDllPath
 if ($wrapperInstalled) {
-    Write-Ok 'RDP Wrapper установлен.'
+    Write-Ok 'RDP Wrapper installed.'
 } else {
-    Write-Err 'RDP Wrapper не установлен.'
-    if ($launchError) { Write-Info ('Причина: ' + $launchError) }
-    Write-Info 'Если видишь Access is denied — RDPWInst.exe блокирует антивирус/Defender (PUA:Win32/RDPWrap).'
-    Write-Info 'Добавь папку проекта в исключения — см. раздел «Если Defender блокирует RDP Wrapper» в GUIDE.md.'
+    Write-Err 'RDP Wrapper is not installed.'
+    if ($launchError) { Write-Info ('Reason: ' + $launchError) }
+    Write-Info 'If you see Access is denied — antivirus/Defender is blocking RDPWInst.exe (PUA:Win32/RDPWrap).'
+    Write-Info 'Add the project folder to exclusions — see "If Defender blocks RDP Wrapper" in GUIDE.md.'
 }
 
 if (-not $SkipIni) {
     if (Test-Path -LiteralPath $script:RepoIniPath) {
         if (Test-Path -LiteralPath $script:RdpWrapperDir) {
             Copy-Item -LiteralPath $script:RepoIniPath -Destination $script:SystemIniPath -Force
-            Write-Ok 'rdpwrap.ini из deps\ini скопирован в Program Files\RDP Wrapper.'
+            Write-Ok 'rdpwrap.ini from deps\ini copied to Program Files\RDP Wrapper.'
         } else {
-            Write-Warn 'Папка C:\Program Files\RDP Wrapper не найдена — ini не скопирован.'
+            Write-Warn 'Folder C:\Program Files\RDP Wrapper not found — ini not copied.'
         }
     } else {
-        Write-Warn 'rdpwrap.ini не найден в deps\ini — пропускаю.'
+        Write-Warn 'rdpwrap.ini not found in deps\ini — skipping.'
     }
 }
 
 try {
     Restart-Service -Name TermService -Force -ErrorAction Stop
-    Write-Ok 'Служба TermService перезапущена.'
+    Write-Ok 'TermService restarted.'
 } catch {
-    Write-Warn ('Не удалось перезапустить TermService: ' + $_.Exception.Message)
+    Write-Warn ('Could not restart TermService: ' + $_.Exception.Message)
 }
 
 if (-not $wrapperInstalled) { exit 1 }
 
 Write-Host ''
-Write-Info 'Дальше: запусти RDPConf.exe из deps\rdpwrap или scripts\status.ps1.'
-Write-Info 'Если Listener state красный — запусти scripts\fix-ini.ps1.'
+Write-Info 'Next: run RDPConf.exe from deps\rdpwrap or scripts\status.ps1.'
+Write-Info 'If Listener state is red — run scripts\fix-ini.ps1.'

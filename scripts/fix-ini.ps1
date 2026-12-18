@@ -1,42 +1,42 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Проверяет, есть ли твоя сборка Windows в rdpwrap.ini. Если нет — запускает OffsetFinder,
-    добавляет найденные блоки в deps\ini\rdpwrap.ini и применяет ini.
+    Checks whether rdpwrap.ini has a section for your termsrv.dll. If not, runs OffsetFinder,
+    appends the found blocks to deps\ini\rdpwrap.ini and applies the ini.
 #>
 param([switch]$NoApply)
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 Assert-Admin -ScriptPath $PSCommandPath -Arguments $args
 
-Write-Header 'Проверка поддержки сборки (rdpwrap.ini)'
+Write-Header 'Checking build support (rdpwrap.ini)'
 
 $info = Get-SystemInfo
 $ini  = $script:RepoIniPath
 
 if (-not (Test-Path -LiteralPath $ini)) {
-    Write-Err ('Не найден rdpwrap.ini: ' + $ini)
-    Write-Info 'Запусти: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
+    Write-Err ('rdpwrap.ini not found: ' + $ini)
+    Write-Info 'Run: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
     exit 1
 }
 
-Write-Host ('  Сборка Windows:      {0}' -f $info.OsBuild)
-Write-Host ('  Версия termsrv.dll:  {0} ({1})' -f $info.TermsrvVersion, $info.Arch)
-Write-Info 'Секции в rdpwrap.ini именуются по версии termsrv.dll.'
+Write-Host ('  Windows build:       {0}' -f $info.OsBuild)
+Write-Host ('  termsrv.dll version: {0} ({1})' -f $info.TermsrvVersion, $info.Arch)
+Write-Info 'Sections in rdpwrap.ini are named after the termsrv.dll version.'
 
 if (Test-IniHasBuild -Path $ini -FullBuild $info.TermsrvVersion) {
-    Write-Ok 'Секция для твоей сборки уже есть в deps\ini\rdpwrap.ini.'
+    Write-Ok 'A section for your build already exists in deps\ini\rdpwrap.ini.'
 } else {
-    Write-Warn 'Секции для твоей сборки нет — запускаю OffsetFinder...'
+    Write-Warn 'No section for your build — running OffsetFinder...'
 
     $exe = Join-Path $script:OffsetFinderDir ($info.OffsetFolder + '\RDPWrapOffsetFinder.exe')
     if (-not (Test-Path -LiteralPath $exe)) {
-        Write-Err ('Не найден OffsetFinder: ' + $exe)
-        Write-Info 'Запусти: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
+        Write-Err ('OffsetFinder not found: ' + $exe)
+        Write-Info 'Run: powershell -ExecutionPolicy Bypass -File scripts\fetch-deps.ps1'
         exit 1
     }
 
-    Write-Info 'Это может занять ~5–45 секунд. Первый запуск создаёт рядом папку sym.'
+    Write-Info 'This may take ~5–45 seconds. The first run creates a sym folder next to the tool.'
     $outFile = [IO.Path]::GetTempFileName()
     $errFile = [IO.Path]::GetTempFileName()
     $exeDir  = Split-Path -Parent $exe
@@ -54,10 +54,10 @@ if (Test-IniHasBuild -Path $ini -FullBuild $info.TermsrvVersion) {
 
     $block = Select-OffsetBlock -Text $stdout
     if (-not $block -or $block -notmatch ('\[' + [regex]::Escape($info.TermsrvVersion) + '\]')) {
-        Write-Err 'OffsetFinder не вернул блок для версии твоего termsrv.dll.'
+        Write-Err 'OffsetFinder returned no block for your termsrv.dll version.'
         if ($stdout.Trim()) { Write-Host '--- stdout ---'; Write-Host $stdout }
         if ($stderr.Trim()) { Write-Host '--- stderr ---'; Write-Host $stderr }
-        Write-Info 'Проверь интернет-соединение (нужны символы с сервера Microsoft) и повтори.'
+        Write-Info 'Check your internet connection (symbols from Microsoft servers are required) and try again.'
         exit 1
     }
 
@@ -65,32 +65,32 @@ if (Test-IniHasBuild -Path $ini -FullBuild $info.TermsrvVersion) {
     $oldText = [IO.File]::ReadAllText($ini)
     $newText = $oldText.TrimEnd() + "`r`n`r`n" + $block.Trim() + "`r`n"
     [IO.File]::WriteAllText($ini, $newText, (New-Object System.Text.UTF8Encoding($false)))
-    Write-Ok ('Блоки добавлены в ' + $ini)
-    Write-Info 'Бэкап: rdpwrap.ini.bak'
+    Write-Ok ('Blocks added to ' + $ini)
+    Write-Info 'Backup: rdpwrap.ini.bak'
 }
 
 if ($NoApply) {
     Write-Host ''
-    Write-Info 'Копирование в Program Files пропущено (-NoApply).'
+    Write-Info 'Skipping copy to Program Files (-NoApply).'
     exit 0
 }
 
 if (-not (Test-Path -LiteralPath $script:RdpWrapperDir)) {
     Write-Host ''
-    Write-Warn 'Папка C:\Program Files\RDP Wrapper не найдена.'
-    Write-Info 'Сначала установи RDP Wrapper: scripts\install-wrapper.ps1 (или RDP Wrapper\install.bat).'
+    Write-Warn 'Folder C:\Program Files\RDP Wrapper not found.'
+    Write-Info 'Install RDP Wrapper first: scripts\install-wrapper.ps1 (or RDP Wrapper\install.bat).'
     exit 0
 }
 
 Copy-Item -LiteralPath $ini -Destination $script:SystemIniPath -Force
-Write-Ok 'rdpwrap.ini скопирован в C:\Program Files\RDP Wrapper.'
+Write-Ok 'rdpwrap.ini copied to C:\Program Files\RDP Wrapper.'
 
 try {
     Restart-Service -Name TermService -Force -ErrorAction Stop
-    Write-Ok 'Служба TermService перезапущена.'
+    Write-Ok 'TermService restarted.'
 } catch {
-    Write-Warn ('Не удалось перезапустить TermService: ' + $_.Exception.Message)
+    Write-Warn ('Could not restart TermService: ' + $_.Exception.Message)
 }
 
 Write-Host ''
-Write-Info 'Перезагрузи ПК (tools\reboot.bat) и проверь статус: RDPConf.exe или scripts\status.ps1.'
+Write-Info 'Reboot the PC (tools\reboot.bat) and check the status: RDPConf.exe or scripts\status.ps1.'

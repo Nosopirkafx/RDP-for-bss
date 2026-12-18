@@ -1,8 +1,8 @@
-# Сторонние компоненты (скачиваются через scripts\fetch-deps.ps1)
+# Third-party components (downloaded by scripts\fetch-deps.ps1)
 deps/*
 !deps/README.md
 
-# Рабочие файлы и бэкапы
+# Working files and backups
 *.bak
 *.copy
 *.log
@@ -10,7 +10,7 @@ deps/*
 rdpwrap.ini.bak
 sym/
 
-# Прочее
+# Misc
 Thumbs.db
 desktop.ini
 .vscode/

@@ -1,26 +1,26 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-    Перезагружает компьютер (с подтверждением, если не указан -Force).
+    Reboots the computer (with confirmation unless -Force is specified).
 #>
 param([switch]$Force)
 
 . (Join-Path $PSScriptRoot 'common.ps1')
 
-Write-Header 'Перезагрузка компьютера'
+Write-Header 'Rebooting the computer'
 
 if (-not $Force) {
-    Write-Warn 'Несохранённые данные будут потеряны. Закрой программы перед продолжением.'
-    $answer = Read-Host '  Перезагрузить сейчас? (y/n)'
-    if ($answer -notmatch '^[yYдД]') {
-        Write-Info 'Отменено.'
+    Write-Warn 'Unsaved data will be lost. Close your programs before continuing.'
+    $answer = Read-Host '  Reboot now? (y/n)'
+    if ($answer -notmatch '^[yY]') {
+        Write-Info 'Cancelled.'
         exit 0
     }
 }
 
-& shutdown.exe /r /t 5 /c 'Перезагрузка (RDP for BSS)'
+& shutdown.exe /r /t 5 /c 'Reboot (RDP for BSS)'
 if ($LASTEXITCODE -ne 0) {
-    Write-Err ('shutdown завершился с кодом ' + $LASTEXITCODE)
+    Write-Err ('shutdown exited with code ' + $LASTEXITCODE)
     exit 1
 }
-Write-Ok 'Команда перезагрузки отправлена. ПК перезагрузится через 5 секунд.'
+Write-Ok 'Reboot command sent. The PC will restart in 5 seconds.'

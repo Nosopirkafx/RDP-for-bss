@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-# Общие функции и пути для скриптов RDP for BSS.
+# Shared functions and paths for the RDP for BSS scripts.
 
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 
@@ -39,7 +39,7 @@ function Assert-Admin {
         [string[]]$Arguments = @()
     )
     if (Test-Admin) { return }
-    Write-Host 'Требуются права администратора. Запрашиваю повышение прав...' -ForegroundColor Yellow
+    Write-Host 'Administrator rights are required. Requesting elevation...' -ForegroundColor Yellow
     Invoke-SelfElevate -ScriptPath $ScriptPath -Arguments $Arguments
     exit
 }
@@ -63,7 +63,7 @@ function Get-SystemInfo {
     $is64  = [Environment]::Is64BitOperatingSystem
     $osBuild = '10.0.{0}.{1}' -f $cv.CurrentBuild, $cv.UBR
 
-    # Секции в rdpwrap.ini именуются по версии termsrv.dll, а она может отличаться от версии Windows.
+    # Sections in rdpwrap.ini are named after the termsrv.dll version, which may differ from the Windows build.
     $termsrvVersion = $osBuild
     $termsrvPath = Join-Path $env:SystemRoot 'System32\termsrv.dll'
     if (Test-Path -LiteralPath $termsrvPath) {
@@ -123,7 +123,7 @@ function Get-RdpStatus {
     $iniForCheck = $script:SystemIniPath
     if (-not $iniExists -and (Test-Path -LiteralPath $script:RepoIniPath)) { $iniForCheck = $script:RepoIniPath }
 
-    # Патч termsrv.dll определяем по отличию текущего файла от бэкапа.
+    # Detect the termsrv.dll patch by comparing the current file with the backup.
     $termsrvPatched = $false
     $termsrvBackupExists = Test-Path -LiteralPath $script:TermsrvBackupPath
     if ($termsrvBackupExists) {
@@ -165,8 +165,8 @@ function Get-MissingDeps {
 }
 
 function Select-OffsetBlock {
-    # Вытаскивает INI-блоки (секции [..] и строки key=value) из вывода OffsetFinder,
-    # отбрасывая посторонние строки вроде "ERROR: ...".
+    # Extracts INI blocks (sections [..] and key=value lines) from OffsetFinder output,
+    # dropping unrelated lines like "ERROR: ...".
     param([string]$Text)
     if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
     $lines = $Text -split "\r?\n"
@@ -217,7 +217,7 @@ function Test-FilesEqual {
 }
 
 function Register-DeleteOnReboot {
-    # Планирует удаление файла при следующей перезагрузке (MoveFileEx + MOVEFILE_DELAY_UNTIL_REBOOT).
+    # Schedules a file for deletion on the next reboot (MoveFileEx + MOVEFILE_DELAY_UNTIL_REBOOT).
     param([Parameter(Mandatory)][string]$Path)
     if (-not ('RdpForBss.NativeMethods' -as [type])) {
         Add-Type -Namespace 'RdpForBss' -Name 'NativeMethods' -MemberDefinition @'
@@ -231,13 +231,13 @@ public static extern bool MoveFileEx(string lpExistingFileName, string lpNewFile
 function Replace-SystemFile {
     <#
     .SYNOPSIS
-        Заменяет системный файл (например, termsrv.dll) с обходом блокировки замапленного DLL.
+        Replaces a system file (for example, termsrv.dll) even if the DLL is mapped and locked.
     .DESCRIPTION
-        1. Забирает владение и выдаёт текущему пользователю полный доступ (takeown + icacls).
-        2. Пытается обычной перезаписи.
-        3. Если файл залочен (не перезаписывается) — переименовывает старый файл в <имя>.old
-           и кладёт на его место новый.
-        4. Возвращает исходный ACL. Старый .old пытается удалить, иначе планирует удаление при перезагрузке.
+        1. Takes ownership and grants the current user full control (takeown + icacls).
+        2. Tries a regular overwrite.
+        3. If the file is locked (cannot be overwritten) — renames the old file to <name>.old
+           and puts the new file in its place.
+        4. Restores the original ACL. Tries to delete the old .old file, otherwise schedules deletion on reboot.
     #>
     param(
         [Parameter(Mandatory)][string]$Source,
@@ -261,17 +261,17 @@ function Replace-SystemFile {
     $movedOld    = $false
 
     try {
-        if (-not (Test-Path -LiteralPath $Source)) { throw ('не найден исходный файл: ' + $Source) }
-        if (-not (Test-Path -LiteralPath $Destination)) { throw ('не найден заменяемый файл: ' + $Destination) }
+        if (-not (Test-Path -LiteralPath $Source)) { throw ('source file not found: ' + $Source) }
+        if (-not (Test-Path -LiteralPath $Destination)) { throw ('destination file not found: ' + $Destination) }
 
         $acl = Get-Acl -LiteralPath $Destination
 
         & takeown.exe /F $Destination | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'takeown не смог забрать владение файлом' }
+        if ($LASTEXITCODE -ne 0) { throw 'takeown could not take ownership of the file' }
         & icacls.exe $Destination /grant "$($currentUser):F" | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw 'icacls не смог выдать права на файл' }
+        if ($LASTEXITCODE -ne 0) { throw 'icacls could not grant permissions on the file' }
 
-        # 1) Обычная перезапись (если файл не залочен).
+        # 1) Regular overwrite (if the file is not locked).
         $copied = $false
         for ($i = 1; $i -le $Retries; $i++) {
             try {
@@ -283,8 +283,8 @@ function Replace-SystemFile {
             }
         }
 
-        # 2) Файл замаплен в процесс (например, svchost, который держит termsrv.dll даже после
-        #    остановки TermService). Замапленный образ нельзя перезаписать, но можно переименовать.
+        # 2) The file is mapped into a process (for example, a svchost that keeps termsrv.dll loaded
+        #    even after TermService stops). A mapped image cannot be overwritten, but it can be renamed.
         if (-not $copied) {
             $oldPath = Join-Path $destDir ($destName + '.old')
             $n = 1
@@ -300,7 +300,7 @@ function Replace-SystemFile {
                 $result.Swapped = $true
             } catch {
                 $copyError = $_.Exception.Message
-                # Возвращаем старый файл на место.
+                # Put the old file back.
                 try {
                     if (Test-Path -LiteralPath $Destination) {
                         Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
@@ -308,7 +308,7 @@ function Replace-SystemFile {
                     Move-Item -LiteralPath $oldPath -Destination $Destination -Force -ErrorAction Stop
                     $movedOld = $false
                 } catch { }
-                throw ('не удалось заменить файл (переименование не помогло): ' + $copyError)
+                throw ('failed to replace the file (rename did not help): ' + $copyError)
             }
         }
 
@@ -328,7 +328,7 @@ function Replace-SystemFile {
     }
 
     if ($result.Success -and $movedOld -and $oldPath) {
-        # Старый замапленный DLL нельзя удалить, пока процесс жив, — удалим при перезагрузке.
+        # The old mapped DLL cannot be deleted while the process is alive — schedule deletion on reboot.
         try {
             Remove-Item -LiteralPath $oldPath -Force -ErrorAction Stop
         } catch {

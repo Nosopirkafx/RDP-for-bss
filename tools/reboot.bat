@@ -1,23 +1,22 @@
 @echo off
-chcp 65001 >nul
 setlocal
-title RDP for BSS - Перезагрузка
+title RDP for BSS - Reboot
 
 echo ============================================
-echo  Перезагрузка компьютера
+echo  Reboot the computer
 echo ============================================
 echo.
-echo Несохранённые данные будут потеряны.
-echo Закрой программы перед продолжением.
+echo Unsaved data will be lost.
+echo Close your programs before continuing.
 echo.
-set /p "ans=Перезагрузить сейчас? (y/n): "
+set /p "ans=Reboot now? (y/n): "
 if /i not "%ans%"=="y" (
-    echo Отменено.
+    echo Cancelled.
     pause
     exit /b
 )
 
-shutdown /r /t 5 /c "Перезагрузка (RDP for BSS)"
+shutdown /r /t 5 /c "Reboot (RDP for BSS)"
 echo.
-echo Команда перезагрузки отправлена. ПК перезагрузится через 5 секунд.
+echo Reboot command sent. The PC will restart in 5 seconds.
 timeout /t 3 /nobreak >nul

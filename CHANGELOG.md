@@ -1,37 +1,43 @@
 # Changelog
 
-Все значимые изменения проекта фиксируются в этом файле.
+All notable changes to this project are documented in this file.
+
+## [0.2.0] — 2026-12-18
+
+### Changed
+
+- Entire project translated to English: documentation (`README.md`, `GUIDE.md`, `CREDITS.md`, `CHANGELOG.md`, `deps\README.md`), menu, script comments and console output, helper batch files, `.gitignore` comments. No functional changes.
 
 ## [0.1.1] — 2026-12-18
 
-### Исправлено
+### Fixed
 
-- `patch-termsrv.ps1`: если `termsrv.dll` не перезаписывается на месте (файл удерживает процесс), патч применяется через переименование старого `termsrv.dll` в `termsrv.dll.old`; старый файл удаляется при перезагрузке. Раньше `TermsrvPatcher` после 30 попыток сдавался, а скрипт всё равно писал `[OK]`.
-- `patch-termsrv.ps1`: теперь проверяет, что патч реально применён, и не рапортует об успехе при ошибке.
-- `install-wrapper.ps1`: проверяет, что `RDPWInst` действительно отработал и `rdpwrap.dll` появился в `Program Files\RDP Wrapper`; больше не пишет `[OK]`, если `RDPWInst.exe` не запустился (например, из-за блокировки Defender).
-- `uninstall.ps1`: восстановление `termsrv.dll` использует тот же обход блокировки (вынесен в `Replace-SystemFile` в `common.ps1`); удаление Wrapper тоже проверяется по факту.
-- `GUIDE.md`: уточнено, что `install.bat` нужно запускать от имени администратора (иначе `Access is denied.`), что делать при `Waiting for DLL lock to release...`; добавлен раздел про блокировку RDP Wrapper защитником Windows (`PUA:Win32/RDPWrap`) с командами исключений.
+- `patch-termsrv.ps1`: if `termsrv.dll` cannot be overwritten in place (the file is held by a process), the patch is applied by renaming the old `termsrv.dll` to `termsrv.dll.old`; the old file is deleted on reboot. Previously `TermsrvPatcher` gave up after 30 attempts while the script still printed `[OK]`.
+- `patch-termsrv.ps1`: now verifies that the patch was actually applied and does not report success on failure.
+- `install-wrapper.ps1`: verifies that `RDPWInst` actually succeeded and `rdpwrap.dll` appeared in `Program Files\RDP Wrapper`; no longer prints `[OK]` if `RDPWInst.exe` failed to run (for example, blocked by Defender).
+- `uninstall.ps1`: restoring `termsrv.dll` uses the same lock workaround (moved into `Replace-SystemFile` in `common.ps1`); wrapper removal is also verified by checking the result.
+- `GUIDE.md`: clarified that `install.bat` must be run as administrator (otherwise `Access is denied.`), what to do on `Waiting for DLL lock to release...`; added a section about Windows Defender blocking RDP Wrapper (`PUA:Win32/RDPWrap`) with exclusion commands.
 
 ## [0.1.0] — 2026-12-18
 
-Первая версия.
+Initial release.
 
-### Добавлено
+### Added
 
-- Пошаговая инструкция `GUIDE.md`: патч `termsrv.dll`, установка RDP Wrapper, поиск оффсетов через OffsetFinder, настройка подключения.
-- Меню-помощник `RDP-for-BSS.bat` и PowerShell-скрипты в `scripts\`:
-  - `status.ps1` — статус службы, порта 3389, Wrapper, `rdpwrap.ini` и патча;
-  - `fetch-deps.ps1` — загрузка сторонних компонентов из официальных источников;
-  - `patch-termsrv.ps1` — запуск TermsrvPatcher;
-  - `install-wrapper.ps1` — установка RDP Wrapper и применение `rdpwrap.ini`;
-  - `fix-ini.ps1` — проверка поддержки версии `termsrv.dll` и автопоиск оффсетов;
-  - `enable-rdp.ps1` / `disable-rdp.ps1` — включение и выключение RDP;
+- Step-by-step guide `GUIDE.md`: `termsrv.dll` patch, RDP Wrapper installation, offset lookup via OffsetFinder, connection setup.
+- Helper menu `RDP-for-BSS.bat` and PowerShell scripts in `scripts\`:
+  - `status.ps1` — status of the service, port 3389, Wrapper, `rdpwrap.ini`, and the patch;
+  - `fetch-deps.ps1` — downloads third-party components from official sources;
+  - `patch-termsrv.ps1` — runs TermsrvPatcher;
+  - `install-wrapper.ps1` — installs RDP Wrapper and applies `rdpwrap.ini`;
+  - `fix-ini.ps1` — checks `termsrv.dll` version support and finds offsets automatically;
+  - `enable-rdp.ps1` / `disable-rdp.ps1` — enable and disable RDP;
   - `restart-service.ps1`, `reboot.ps1`;
-  - `uninstall.ps1` — откат изменений и восстановление `termsrv.dll`.
-- Быстрые батники в `tools\`: `sysinfo.bat`, `reboot.bat`, `enable-service.bat`, `disable-service.bat`.
-- Документация: `README.md`, `CREDITS.md`, `deps\README.md`.
-- Лицензия MIT для собственного кода и документации.
+  - `uninstall.ps1` — rolls back changes and restores `termsrv.dll`.
+- Quick batch files in `tools\`: `sysinfo.bat`, `reboot.bat`, `enable-service.bat`, `disable-service.bat`.
+- Documentation: `README.md`, `CREDITS.md`, `deps\README.md`.
+- MIT license for original code and documentation.
 
-### Важное
+### Important
 
-- Сторонние компоненты (RDP Wrapper, TermsrvPatcher, RDPWrapOffsetFinder, `rdpwrap.ini`) не входят в репозиторий и скачиваются скриптом `fetch-deps.ps1` в игнорируемую Git папку `deps\`.
+- Third-party components (RDP Wrapper, TermsrvPatcher, RDPWrapOffsetFinder, `rdpwrap.ini`) are not included in the repository and are downloaded by `fetch-deps.ps1` into the Git-ignored `deps\` folder.
