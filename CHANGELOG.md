@@ -2,14 +2,15 @@
 
 Все значимые изменения проекта фиксируются в этом файле.
 
-## [Unreleased]
+## [0.1.1] — 2026-12-18
 
 ### Исправлено
 
 - `patch-termsrv.ps1`: если `termsrv.dll` не перезаписывается на месте (файл удерживает процесс), патч применяется через переименование старого `termsrv.dll` в `termsrv.dll.old`; старый файл удаляется при перезагрузке. Раньше `TermsrvPatcher` после 30 попыток сдавался, а скрипт всё равно писал `[OK]`.
 - `patch-termsrv.ps1`: теперь проверяет, что патч реально применён, и не рапортует об успехе при ошибке.
-- `uninstall.ps1`: восстановление `termsrv.dll` использует тот же обход блокировки (вынесен в `Replace-SystemFile` в `common.ps1`).
-- `GUIDE.md`: уточнено, что `install.bat` нужно запускать от имени администратора (иначе `Access is denied.`), и что делать при `Waiting for DLL lock to release...`.
+- `install-wrapper.ps1`: проверяет, что `RDPWInst` действительно отработал и `rdpwrap.dll` появился в `Program Files\RDP Wrapper`; больше не пишет `[OK]`, если `RDPWInst.exe` не запустился (например, из-за блокировки Defender).
+- `uninstall.ps1`: восстановление `termsrv.dll` использует тот же обход блокировки (вынесен в `Replace-SystemFile` в `common.ps1`); удаление Wrapper тоже проверяется по факту.
+- `GUIDE.md`: уточнено, что `install.bat` нужно запускать от имени администратора (иначе `Access is denied.`), что делать при `Waiting for DLL lock to release...`; добавлен раздел про блокировку RDP Wrapper защитником Windows (`PUA:Win32/RDPWrap`) с командами исключений.
 
 ## [0.1.0] — 2026-12-18
 

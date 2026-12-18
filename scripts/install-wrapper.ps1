@@ -18,11 +18,26 @@ if (-not (Test-Path -LiteralPath $instExe)) {
 }
 
 Write-Host '  Запуск RDPWInst.exe -i -o ...' -ForegroundColor Gray
-& $instExe -i -o
-if ($LASTEXITCODE -ne 0) {
-    Write-Warn ('RDPWInst завершился с кодом ' + $LASTEXITCODE + '. Проверь вывод выше.')
-} else {
+$launchError = $null
+try {
+    & $instExe -i -o
+    if ($LASTEXITCODE -ne 0) {
+        $launchError = 'RDPWInst завершился с кодом ' + $LASTEXITCODE
+    }
+} catch {
+    # Например, "Program RDPWInst.exe failed to run: Access is denied" — exe заблокирован антивирусом.
+    $launchError = $_.Exception.Message
+}
+
+# Надёжнее проверять результат по файлу rdpwrap.dll, а не только по коду возврата.
+$wrapperInstalled = Test-Path -LiteralPath $script:SystemDllPath
+if ($wrapperInstalled) {
     Write-Ok 'RDP Wrapper установлен.'
+} else {
+    Write-Err 'RDP Wrapper не установлен.'
+    if ($launchError) { Write-Info ('Причина: ' + $launchError) }
+    Write-Info 'Если видишь Access is denied — RDPWInst.exe блокирует антивирус/Defender (PUA:Win32/RDPWrap).'
+    Write-Info 'Добавь папку проекта в исключения — см. раздел «Если Defender блокирует RDP Wrapper» в GUIDE.md.'
 }
 
 if (-not $SkipIni) {
@@ -44,6 +59,8 @@ try {
 } catch {
     Write-Warn ('Не удалось перезапустить TermService: ' + $_.Exception.Message)
 }
+
+if (-not $wrapperInstalled) { exit 1 }
 
 Write-Host ''
 Write-Info 'Дальше: запусти RDPConf.exe из deps\rdpwrap или scripts\status.ps1.'

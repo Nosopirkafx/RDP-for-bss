@@ -193,3 +193,32 @@
 > `127.0.0.2` — loopback-адрес, то есть подключение к этому же ПК. Чтобы заходить с другого устройства, укажи реальный локальный IP компьютера и разреши порт `3389` в брандмауэре.
 
 Остальные параметры подключения настрой по своему вкусу. После подключения RDP готов к использованию.
+
+---
+
+# Если что-то не так
+
+## Defender блокирует RDP Wrapper (`PUA:Win32/RDPWrap`)
+
+Windows Defender определяет RDP Wrapper как нежелательную программу (`PUA:Win32/RDPWrap`) и может блокировать запуск `RDPWInst.exe` — в PowerShell это выглядит как `Program "RDPWInst.exe" failed to run: Access is denied`, а в журнале защиты появляется событие `1116` с именем `PUA:Win32/RDPWrap`.
+
+Добавь папку проекта в исключения в **админском PowerShell** (путь подставь свой):
+
+```powershell
+Add-MpPreference -ExclusionPath "C:\RDP_for_bss"
+Add-MpPreference -ExclusionProcess "RDPWInst.exe"
+Add-MpPreference -ExclusionProcess "RDPWrapOffsetFinder.exe"
+Add-MpPreference -ExclusionPath "C:\Program Files\RDP Wrapper"
+```
+
+Проверить, что исключения применились:
+
+```powershell
+Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
+```
+
+Если сторонний антивирус (Kaspersky, Dr.Web, ESET, Avast и т. п.) тоже ругается — добавь те же пути в его исключения. Если `RDPWInst.exe` уже удалён или повреждён защитой, удали папку `deps\rdpwrap` и запусти `RDP-for-BSS.bat` → `[2]`, затем `[4]`.
+
+## `install.bat` пишет `Access is denied.`
+
+Скорее всего, батник запущен без прав администратора (в заголовке окна нет `Администратор:`). Запускай установку через `RDP-for-BSS.bat` → `[4]` — меню само запросит UAC. Либо открой `deps\rdpwrap\install.bat` через ПКМ → «Запуск от имени администратора». Если окно точно админское, а ошибка та же — это Defender, см. раздел выше.

@@ -26,9 +26,16 @@ if (Test-Path -LiteralPath $script:RdpWrapperDir) {
     $instExe = Join-Path $script:RdpWrapDir 'RDPWInst.exe'
     if (Test-Path -LiteralPath $instExe) {
         Write-Host '  Запуск RDPWInst.exe -u ...' -ForegroundColor Gray
-        & $instExe -u
-        if ($LASTEXITCODE -ne 0) {
-            Write-Warn ('RDPWInst -u завершился с кодом ' + $LASTEXITCODE + '.')
+        $uninstallError = $null
+        try {
+            & $instExe -u
+            if ($LASTEXITCODE -ne 0) { $uninstallError = 'RDPWInst завершился с кодом ' + $LASTEXITCODE }
+        } catch {
+            $uninstallError = $_.Exception.Message
+        }
+        if (Test-Path -LiteralPath $script:SystemDllPath) {
+            Write-Warn 'RDP Wrapper всё ещё на месте.'
+            if ($uninstallError) { Write-Info ('Причина: ' + $uninstallError) }
         } else {
             Write-Ok 'RDP Wrapper удалён.'
         }
