@@ -1,0 +1,17 @@
+# Сторонние компоненты (скачиваются через scripts\fetch-deps.ps1)
+deps/*
+!deps/README.md
+
+# Рабочие файлы и бэкапы
+*.bak
+*.copy
+*.log
+*.tmp
+rdpwrap.ini.bak
+sym/
+
+# Прочее
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
